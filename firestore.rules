@@ -47,16 +47,74 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() && 
-        (request.auth.token.email == "davidhinojo@gmail.com" && request.auth.token.email_verified == true);
+        (request.auth.token.email.lower() == "davidhinojo@gmail.com" || 
+         request.auth.token.email == "davidhinojo@gmail.com");
     }
 
     function isValidDate(dateStr) {
       return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}.*");
     }
 
+    // Domain Validators
+    function isValidTemperatureRecord(data) {
+      return (data.date == null || isValidDate(data.date)) &&
+             (data.get('vending_temp', null) == null || data.vending_temp is number) &&
+             (data.get('jofemar_temp', null) == null || data.jofemar_temp is number) &&
+             (data.get('freezer_temp', null) == null || data.freezer_temp is number) &&
+             (data.get('freezer_b_temp', null) == null || data.freezer_b_temp is number) &&
+             (data.get('combo_frigo_temp', null) == null || data.combo_frigo_temp is number) &&
+             (data.get('combo_congelador_temp', null) == null || data.combo_congelador_temp is number);
+    }
+
+    function isValidVendingProduct(data) {
+      return data.keys().hasAll(['product', 'lot', 'entry_date', 'quantity', 'expiry_date']) &&
+             data.product is string && data.product.size() > 0 &&
+             data.lot is string &&
+             (data.get('entry_date', null) == null || isValidDate(data.entry_date)) &&
+             (data.get('expiry_date', null) == null || isValidDate(data.expiry_date)) &&
+             (data.get('quantity', null) == null || data.quantity is number);
+    }
+
     // Rules
-    match /{collection}/{document=**} {
-      allow read, write: if isAdmin();
+    match /test/connection {
+      allow read: if true;
+    }
+
+    match /suppliers/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /cleaning_records/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /temperature_records/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /vending_products/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /incidents/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /training_records/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }
