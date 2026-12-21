@@ -1172,6 +1172,16 @@ function VendingView() {
     }
   };
 
+  const hasRemainingStock = (p: any) =>
+    p.removal_type !== 'exhausted' && p.removal_type !== 'retired' &&
+    Number(p.quantity) > Number(p.retired_quantity ?? 0);
+
+  const expiredInStock = products.filter(p => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return hasRemainingStock(p) && isAfter(today, parseISO(p.expiry_date));
+  });
+
   const expiringSoon = products.filter(p => {
     const expiry = parseISO(p.expiry_date);
     const today = new Date();
@@ -1207,6 +1217,23 @@ function VendingView() {
           {isAdding ? 'Cancelar' : 'Añadir Producto'}
         </button>
       </div>
+
+      {expiredInStock.length > 0 && (
+        <section aria-label="Aviso de productos caducados" className="rounded-2xl border border-red-300 bg-red-50 p-3 sm:p-4">
+          <h4 className="flex items-center gap-2 text-sm font-bold uppercase text-red-800 motion-safe:animate-pulse">
+            <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
+            Productos caducados
+          </h4>
+          <p className="mt-1 text-xs text-red-800">Estos lotes tienen unidades pendientes en el registro. Si siguen en la máquina, retíralos antes de vender.</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {expiredInStock.map(p => (
+              <li key={p.id} className="rounded-lg border border-red-200 bg-white px-2 py-1 text-xs text-red-900">
+                {p.product} · Lote {p.lot} · {format(parseISO(p.expiry_date), 'dd/MM/yyyy')}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <AnimatePresence>
         {expiringSoon.length > 0 && (
@@ -1359,7 +1386,7 @@ function VendingView() {
                       <tr key={i} className={`hover:bg-slate-50/50 transition-colors ${isExpiringSoon ? 'bg-amber-50/30' : ''}`}>
                         <td className="px-3 sm:px-6 py-2.5 sm:py-4 text-[11px] sm:text-sm font-medium text-slate-900">
                           <div className="flex items-center gap-2">
-                            {p.product}
+                            <span className={isExpired && hasRemainingStock(p) ? "font-bold text-red-800 motion-safe:animate-pulse" : undefined}>{p.product}</span>
                             {isExpiringSoon && <AlertTriangle className="w-3 h-3 text-amber-500" />}
                             {isExpired && <AlertTriangle className="w-3 h-3 text-red-500" />}
                           </div>
